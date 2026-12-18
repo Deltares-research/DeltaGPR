@@ -109,6 +109,58 @@ pixi run download_nap_grid
 
 Without the grid PROJ silently falls back to a "ballpark" vertical transformation that leaves heights unchanged, so the tools refuse to run rather than return wrong heights.
 
+### 6. Download and convert Mars RIMFAX data to SEG-Y
+
+```bash
+pixi run python -m deltagpr.rimfax_to_segy 725 --output-dir rimfax
+```
+
+Or from Python:
+
+```python
+from deltagpr import rimfax_to_segy
+
+rimfax_to_segy([725], "rimfax", modes=["shallow", "deep"])
+```
+
+The command accepts one or more mission sols. It looks up each calibrated CSV
+in the [NASA PDS RIMFAX archive](https://pds-geosciences.wustl.edu/missions/mars2020/rimfax.htm)
+and caches the downloads in `cdr` under the output directory. It exports active
+soundings (`record_type=0`) for the three sounding modes, using the same
+`config_id` mapping as RAGU's `ingest_rimfax.py`: shallow (`26`), surface
+(`78`), and deep (`214`). Use `--modes` (or `modes=`) to export only some of
+them. It reports other active
+configurations without exporting them. When a mode contains different sample
+counts or intervals, each layout gets its own fixed-length SEG-Y file. Matching
+exports are replaced on rerun.
+
+The exporter preserves signed calibrated samples as IEEE float32. Trace headers
+include the sol, original sounding number within the sol, sample count, UTC to
+whole seconds, and archived antenna coordinates and elevation when available.
+X/Y are Mars east longitude and planetocentric latitude in scaled arcseconds,
+not Earth coordinates or simulated 10 cm steps. Missing positions are left
+unset. The first calibrated sample is at zero delay.
+
+The true sub-nanosecond sampling interval is in the SEG-Y Rev 2 extended binary
+header (bytes 3273–3280, float64 in microseconds); the legacy integer fields are
+unset. `segyio` can read the traces, but its `samples` axis can use a fallback
+interval. Read the extended interval explicitly for a nanosecond axis:
+
+```python
+import struct
+
+import numpy as np
+import segyio
+
+path = "rimfax/rimfax_00725_surface_16384samp_0.0177293ns.sgy"
+with open(path, "rb") as raw:
+    raw.seek(3272)
+    interval_ns = struct.unpack(">d", raw.read(8))[0] * 1000
+with segyio.open(path, ignore_geometry=True) as radar:
+    trace = radar.trace[0]
+    time_ns = np.arange(trace.size) * interval_ns
+```
+
 ## Standalone executable
 
 Build a Windows executable:

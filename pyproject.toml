@@ -32,6 +32,7 @@ deltagpr-clean-coordinates = "deltagpr.clean_coordinates:main"
 deltagpr-convert-to-nap = "deltagpr.convert_to_nap:main"
 deltagpr-edit-headers = "deltagpr.headers:main"
 deltagpr-em-to-geolitix = "deltagpr.em_to_geolitix:main"
+deltagpr-rimfax-to-segy = "deltagpr.rimfax_to_segy:main"
 deltagpr-tracklines = "deltagpr.tracklines:main"
 deltagpr_pipeline = "deltagpr.pipeline:main"
 
